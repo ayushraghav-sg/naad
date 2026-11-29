@@ -18,6 +18,15 @@
             <TextView android:id="@+id/setM4a" style="@style/Chip" android:text="M4A"
                 android:layout_marginStart="8dp"/>
         </LinearLayout>
+        <TextView style="@style/SetLabel" android:layout_marginTop="16dp" android:text="Audio quality"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:orientation="horizontal">
+            <TextView android:id="@+id/setHigh" style="@style/Chip" android:text="High  \u00b7  128 kbps"/>
+            <TextView android:id="@+id/setStd" style="@style/Chip" android:text="Standard  \u00b7  64 kbps"
+                android:layout_marginStart="8dp"/>
+        </LinearLayout>
+        <TextView android:id="@+id/txtQualityHint" style="@style/SetLabel" android:layout_width="match_parent"
+            android:layout_marginTop="6dp"/>
     </LinearLayout>
 
     <!-- Folders -->
@@ -169,6 +178,13 @@
             <TextView android:id="@+id/st64" style="@style/Chip" android:text="64 kbps"/>
             <TextView android:id="@+id/st128" style="@style/Chip" android:text="128 kbps"
                 android:layout_marginStart="8dp"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <TextView android:id="@+id/txtStreamTest" style="@style/SetLabel" android:layout_width="0dp"
+                android:layout_weight="1" android:textSize="13sp"
+                android:text="Check the server before going live"/>
+            <TextView android:id="@+id/btnTestStream" style="@style/SetAction" android:text="Test connection"/>
         </LinearLayout>
         <TextView style="@style/SetLabel" android:layout_width="match_parent" android:layout_marginTop="8dp"
             android:text="Turn on Live in the recorder card before recording. Audio only (AAC), rtmp:// or rtmps://. The key is stored encrypted on this phone. Recording continues even if the stream drops. Private recordings are never streamed."/>

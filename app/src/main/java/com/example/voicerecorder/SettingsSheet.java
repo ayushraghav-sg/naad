@@ -285,6 +285,19 @@ public final class SettingsSheet {
             setMp3.setBackgroundResource(mp3[0] ? R.drawable.bg_chip : R.drawable.bg_chip_off);
             setM4a.setBackgroundResource(mp3[0] ? R.drawable.bg_chip_off : R.drawable.bg_chip);
         };
+        TextView setHigh = v.findViewById(R.id.setHigh), setStd = v.findViewById(R.id.setStd);
+        TextView qHint = v.findViewById(R.id.txtQualityHint);
+        final int[] q = {prefs.getInt("quality", 1)};
+        Runnable qUpd = () -> {
+            setHigh.setBackgroundResource(q[0] == 1 ? R.drawable.bg_chip : R.drawable.bg_chip_off);
+            setStd.setBackgroundResource(q[0] == 0 ? R.drawable.bg_chip : R.drawable.bg_chip_off);
+            qHint.setText(q[0] == 1
+                    ? "Best sound. About 58 MB per hour. Recommended for streaming and music."
+                    : "Smaller files, about 29 MB per hour. Clear for speech, less detail for music.");
+        };
+        setHigh.setOnClickListener(x -> { q[0] = 1; qUpd.run(); });
+        setStd.setOnClickListener(x -> { q[0] = 0; qUpd.run(); });
+        qUpd.run();
         setMp3.setOnClickListener(x -> { mp3[0] = true; fmtUpd.run(); });
         setM4a.setOnClickListener(x -> { mp3[0] = false; fmtUpd.run(); });
         fmtUpd.run();
@@ -304,6 +317,25 @@ public final class SettingsSheet {
         st128.setOnClickListener(x -> { stKbps[0] = 128; stUpd.run(); });
         stUpd.run();
 
+        TextView btnTest = v.findViewById(R.id.btnTestStream), txtTest = v.findViewById(R.id.txtStreamTest);
+        btnTest.setOnClickListener(x -> {
+            String url = edStreamUrl.getText().toString().trim();
+            if (url.isEmpty()) { txtTest.setText("Enter the server URL first"); return; }
+            btnTest.setEnabled(false);
+            txtTest.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.muted));
+            txtTest.setText("Connecting...");
+            String key = edStreamKey.getText().toString();
+            new Thread(() -> {
+                String[] r = RtmpStreamer.test(url, key);
+                txtTest.post(() -> {
+                    btnTest.setEnabled(true);
+                    txtTest.setTextColor(androidx.core.content.ContextCompat.getColor(ctx,
+                            "ok".equals(r[0]) ? R.color.success : R.color.rec_red));
+                    txtTest.setText(r[1]);
+                });
+            }).start();
+        });
+
         new NaadDialog(ctx, NaadDialog.FULL)
                 .title("Settings")
                 .view(v, false)
@@ -318,6 +350,7 @@ public final class SettingsSheet {
                             .putString("txEngine", engine[0])
                             .putBoolean("privateNext", priv[0])
                             .putBoolean("mp3", mp3[0])
+                            .putInt("quality", q[0])
                             .putInt("txMinutes", mins[0])
                             .putString("voskModel", voskModel[0])
                             .putString("groqModel", groqModel[0])

@@ -10,4 +10,5 @@
     <color name="text">#F1F0F7</color>
     <color name="muted">#9E9BB2</color>
     <color name="line">#2E2C40</color>
+    <color name="success">#7BC67E</color>
 </resources>

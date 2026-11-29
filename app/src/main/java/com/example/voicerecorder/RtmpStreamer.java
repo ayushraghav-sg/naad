@@ -129,6 +129,75 @@ public class RtmpStreamer {
 
     public String state() { return state; }
 
+    private volatile boolean connectOk;
+
+    /**
+     * Checks the server without going live: connects, logs in to the app and asks for a stream,
+     * then disconnects before publishing, so nothing is recorded on the server.
+     * Returns {"ok" or "error", message}.
+     */
+    public static String[] test(String url, String key) {
+        RtmpStreamer t;
+        try {
+            t = new RtmpStreamer(url, key, 64, null);
+        } catch (IllegalArgumentException e) {
+            return new String[]{"error", e.getMessage()};
+        }
+        try {
+            t.probe();
+            return new String[]{"ok", "Server reachable and accepted the connection. The stream key is checked when you go live."};
+        } catch (java.net.UnknownHostException e) {
+            return new String[]{"error", "Server not found. Check the address and your internet."};
+        } catch (java.net.ConnectException e) {
+            return new String[]{"error", "Server refused the connection. Check the address and port."};
+        } catch (java.net.SocketTimeoutException e) {
+            return new String[]{"error", "No answer from the server. Check the address, port and your internet."};
+        } catch (Exception e) {
+            String m = e.getMessage() == null ? e.toString() : e.getMessage();
+            if (m.startsWith("REJECTED:")) m = m.substring(9);
+            if (m.startsWith("CLOSED: ")) m = "Server closed the connection";
+            return new String[]{"error", m};
+        } finally {
+            t.running = false;
+            t.closeSocket();
+        }
+    }
+
+    private void probe() throws Exception {
+        Socket s = tls ? SSLSocketFactory.getDefault().createSocket() : new Socket();
+        s.connect(new InetSocketAddress(host, port), 8000);
+        s.setSoTimeout(8000);
+        socket = s;
+        out = new BufferedOutputStream(s.getOutputStream(), 16 * 1024);
+        DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
+        handshake(in);
+        s.setSoTimeout(0);
+        final Socket mine = s;
+        Thread reader = new Thread(() -> readLoop(in, mine), "rtmp-test-read");
+        reader.setDaemon(true);
+        reader.start();
+        sendSetChunkSize(OUT_CHUNK);
+        Map<String, Object> obj = new LinkedHashMap<>();
+        obj.put("app", app);
+        obj.put("type", "nonprivate");
+        obj.put("flashVer", "FMLE/3.0 (compatible; Naad)");
+        obj.put("tcUrl", tcUrl);
+        sendCommand(3, 0, "connect", 1, obj);
+        long until = SystemClock.elapsedRealtime() + 8000;
+        while (!connectOk) {
+            checkError();
+            if (SystemClock.elapsedRealtime() > until) throw new IOException("The server did not accept the connection in time");
+            SystemClock.sleep(20);
+        }
+        sendCommand(3, 0, "createStream", 4, (Object) null);
+        until = SystemClock.elapsedRealtime() + 8000;
+        while (streamId < 0) {
+            checkError();
+            if (SystemClock.elapsedRealtime() > until) throw new IOException("The server did not open a stream in time");
+            SystemClock.sleep(20);
+        }
+    }
+
     /** Seconds of audio waiting to be sent (not counting audio sent and awaiting the server's receipt). */
     public int backlogSeconds() {
         synchronized (lock) {
@@ -676,6 +745,7 @@ public class RtmpStreamer {
         if (v.isEmpty() || !(v.get(0) instanceof String)) return;
         String name = (String) v.get(0);
         double txn = v.size() > 1 && v.get(1) instanceof Double ? (Double) v.get(1) : 0;
+        if ("_result".equals(name) && txn == 1) connectOk = true;
         if ("_result".equals(name) && txn == 4) {
             for (int i = 2; i < v.size(); i++)
                 if (v.get(i) instanceof Double) { streamId = ((Double) v.get(i)).intValue(); break; }

@@ -86,6 +86,9 @@ public class MainActivity extends AppCompatActivity
     private TextView txtTimer, txtState, txtFolder, txtListHeader;
     private TextView chipMp3, chipM4a, chipVoice, chipHigh, chipTx, chipPrivate, chipLive;
     private boolean streamNext = false;
+    private View liveRow;
+    private TextView txtLiveSub;
+    private androidx.appcompat.widget.SwitchCompat swLive;
     private EditText edSearch;
     private WaveformView wave;
     private ListView list;
@@ -207,7 +210,9 @@ public class MainActivity extends AppCompatActivity
         }
         quality = prefs.getInt("quality", 1);
         useMp3 = prefs.getBoolean("mp3", true);
+        quality = prefs.getInt("quality", 1);
         privateNext = prefs.getBoolean("privateNext", false);
+        txtFree.setText(freeText());
         sortMode = prefs.getInt("sort", 0);
 
         playback = new PlaybackController(this, this);
@@ -225,6 +230,10 @@ public class MainActivity extends AppCompatActivity
         chipTx = findViewById(R.id.chipTx);
         chipPrivate = findViewById(R.id.chipPrivate);
         chipLive = findViewById(R.id.chipLive);
+        liveRow = findViewById(R.id.liveRow);
+        txtLiveSub = findViewById(R.id.txtLiveSub);
+        swLive = findViewById(R.id.swLive);
+        liveRow.setOnClickListener(v -> chipLive.performClick());
         streamNext = prefs.getBoolean("streamNext", false);
         txtSort = findViewById(R.id.txtSort);
         txtTimer = findViewById(R.id.txtTimer);
@@ -423,8 +432,7 @@ public class MainActivity extends AppCompatActivity
         chipM4a.setBackgroundResource(useMp3 ? R.drawable.bg_chip_off : R.drawable.bg_chip);
         chipVoice.setBackgroundResource(quality == 0 ? R.drawable.bg_chip : R.drawable.bg_chip_off);
         chipHigh.setBackgroundResource(quality == 1 ? R.drawable.bg_chip : R.drawable.bg_chip_off);
-        chipVoice.setContentDescription("Voice quality, 64 kbps, smaller files");
-        chipHigh.setContentDescription("High quality, 128 kbps");
+
     }
 
     // ---------- Permissions ----------
@@ -468,6 +476,33 @@ public class MainActivity extends AppCompatActivity
         startService(new Intent(this, RecorderService.class).setAction(action));
     }
 
+    /** The Live stream row on the main screen: switch plus where it streams to. */
+    private void renderLiveRow() {
+        if (liveRow == null) return;
+        boolean rec = svc != null && svc.isRecording();
+        boolean ready = Storage.hasStreamTarget(this);
+        swLive.setChecked(streamNext);
+        liveRow.setBackgroundResource(streamNext ? R.drawable.bg_chip : R.drawable.bg_chip_off);
+        String host = streamHost();
+        String sub;
+        if (!ready) sub = "Set up your RTMP server in Settings";
+        else if (isPrivateOn()) sub = "Off while Private is on";
+        else if (rec) sub = streamNext ? "Streaming to " + host : "Not streaming this recording";
+        else sub = streamNext ? "On: next recording streams to " + host : "Off  \u00b7  " + host;
+        txtLiveSub.setText(sub);
+        liveRow.setAlpha(rec ? 0.6f : 1f);
+        liveRow.setContentDescription("Live stream, " + (streamNext ? "on" : "off") + ". " + sub);
+    }
+
+    private String streamHost() {
+        try {
+            String h = java.net.URI.create(Storage.streamUrl(this).trim()).getHost();
+            return h == null ? "your server" : h;
+        } catch (Exception e) {
+            return "your server";
+        }
+    }
+
     /** Private only applies while transcription is on (it lives in that Settings section). */
     private boolean isPrivateOn() { return privateNext && transcriptionOn(); }
 
@@ -486,6 +521,7 @@ public class MainActivity extends AppCompatActivity
     }
 
     private void renderRecordingState() {
+        renderLiveRow();
         boolean rec = svc != null && svc.isRecording();
         boolean paused = rec && svc.isPaused();
         btnRecord.setBackgroundResource(rec ? R.drawable.bg_rec_active : R.drawable.bg_rec_idle);
@@ -602,6 +638,7 @@ public class MainActivity extends AppCompatActivity
         chipTx.setBackgroundResource("off".equals(mode) && !privateNext ? R.drawable.bg_chip_off : R.drawable.bg_chip);
         chipPrivate.setBackgroundResource(privateNext ? R.drawable.bg_chip : R.drawable.bg_chip_off);
         chipLive.setBackgroundResource(streamNext ? R.drawable.bg_chip : R.drawable.bg_chip_off);
+        renderLiveRow();
         chipLive.setContentDescription(streamNext ? "Live on: next recording is streamed" : "Live off");
         chipPrivate.setContentDescription(privateNext ? "Private on: transcribe on this phone only" : "Private off");
     }
@@ -1067,7 +1104,7 @@ public class MainActivity extends AppCompatActivity
                 ? String.format(Locale.US, "%.1f GB free", free / (1024f * 1024f * 1024f))
                 : (free / (1024 * 1024)) + " MB free";
         String time = hours >= 1000 ? "1000+ hours" : hours + (hours == 1 ? " hour" : " hours");
-        return space + "  \u00b7  about " + time + " at " + (quality == 1 ? "High" : "Voice");
+        return space + "  \u00b7  about " + time + " at " + (quality == 1 ? "High" : "Standard") + " quality";
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
