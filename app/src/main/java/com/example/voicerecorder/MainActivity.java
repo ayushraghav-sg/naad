@@ -210,9 +210,7 @@ public class MainActivity extends AppCompatActivity
         }
         quality = prefs.getInt("quality", 1);
         useMp3 = prefs.getBoolean("mp3", true);
-        quality = prefs.getInt("quality", 1);
         privateNext = prefs.getBoolean("privateNext", false);
-        txtFree.setText(freeText());
         sortMode = prefs.getInt("sort", 0);
 
         playback = new PlaybackController(this, this);
@@ -402,7 +400,9 @@ public class MainActivity extends AppCompatActivity
     @Override public void onSettingsClosed() {
         txtFolder.setText(Storage.folderLabel(this));
         useMp3 = prefs.getBoolean("mp3", true);
+        quality = prefs.getInt("quality", 1);
         privateNext = prefs.getBoolean("privateNext", false);
+        txtFree.setText(freeText());
         if (isPrivateOn() && streamNext) {
             streamNext = false; // private recordings are never streamed
             prefs.edit().putBoolean("streamNext", false).apply();
