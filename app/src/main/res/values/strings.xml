@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Naad</string>
+    <string name="widget_desc">Start and stop recording, with live streaming if it is on</string>
 </resources>

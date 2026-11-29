@@ -65,6 +65,7 @@ public final class PlaybackController {
         app = c.getApplicationContext();
         audioManager = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
         listener = l;
+        speaker = Storage.prefs(app).getBoolean("playSpeaker", false);
     }
 
     public boolean isCurrent(File f) { return f != null && f.equals(playingFile) && player != null; }
@@ -72,6 +73,33 @@ public final class PlaybackController {
     public boolean hasActiveFile() { return playingFile != null && player != null; }
     public File currentFile() { return playingFile; }
     public String speedLabel() { return SPEED_LABELS[speedIndex]; }
+
+    // ----- play through the phone speaker even while a headset / USB mic is plugged in -----
+    private boolean speaker;
+
+    /** True when playback is forced to the phone speaker. */
+    public boolean isSpeaker() { return speaker; }
+
+    /** Speaker routing needs Android 9+. */
+    public static boolean speakerSupported() { return android.os.Build.VERSION.SDK_INT >= 28; }
+
+    public void toggleSpeaker() {
+        speaker = !speaker;
+        Storage.prefs(app).edit().putBoolean("playSpeaker", speaker).apply();
+        applyRoute(player);
+        listener.onPlaybackChanged();
+    }
+
+    private void applyRoute(MediaPlayer mp) {
+        if (mp == null || !speakerSupported()) return;
+        android.media.AudioDeviceInfo target = null;
+        if (speaker) {
+            AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+            for (android.media.AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS))
+                if (d.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { target = d; break; }
+        }
+        try { mp.setPreferredDevice(target); } catch (Exception ignored) { } // null = normal routing
+    }
 
     public int duration() {
         if (player == null || !prepared) return 1;
@@ -112,6 +140,7 @@ public final class PlaybackController {
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build());
             mp.setDataSource(f.getAbsolutePath());
+            applyRoute(mp);
             mp.setOnPreparedListener(p -> {
                 if (p != player) return;
                 prepared = true;

@@ -50,12 +50,13 @@ public final class RecordingsAdapter extends BaseAdapter {
         void onSeek(int positionMs);
         void onSeekingChanged(boolean seeking);
         void onCycleSpeed();
+        void onToggleSpeaker();
     }
 
     private static final class Holder {
         File boundFile;
         View row, playRow, imgLock;
-        TextView txtName, txtBadge, txtMeta, txtTxt, txtPos, btnBack10, btnFwd10, btnSpeed;
+        TextView txtName, txtBadge, txtMeta, txtTxt, txtPos, btnBack10, btnFwd10, btnSpeed, btnSpeaker;
         ImageButton btnPlay, btnMore;
         SeekBar seek;
     }
@@ -101,6 +102,7 @@ public final class RecordingsAdapter extends BaseAdapter {
             h.btnBack10 = v.findViewById(R.id.btnBack10);
             h.btnFwd10 = v.findViewById(R.id.btnFwd10);
             h.btnSpeed = v.findViewById(R.id.btnSpeed);
+            h.btnSpeaker = v.findViewById(R.id.btnSpeaker);
             v.setTag(h);
         } else {
             h = (Holder) v.getTag();
@@ -136,6 +138,12 @@ public final class RecordingsAdapter extends BaseAdapter {
             h.btnBack10.setOnClickListener(x -> cb.onSkip(-10000));
             h.btnFwd10.setOnClickListener(x -> cb.onSkip(10000));
             h.btnSpeed.setOnClickListener(x -> cb.onCycleSpeed());
+            boolean spk = playback.isSpeaker();
+            h.btnSpeaker.setVisibility(PlaybackController.speakerSupported() ? View.VISIBLE : View.GONE);
+            h.btnSpeaker.setBackgroundResource(spk ? R.drawable.bg_badge_saffron : R.drawable.bg_badge);
+            h.btnSpeaker.setContentDescription(spk ? "Playing on phone speaker. Tap for headset or default output"
+                    : "Play on phone speaker");
+            h.btnSpeaker.setOnClickListener(x -> cb.onToggleSpeaker());
             h.seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 public void onProgressChanged(SeekBar s, int p, boolean user) {
                     if (user) {

@@ -61,6 +61,12 @@
             <TextView android:id="@+id/btnFwd10" android:layout_width="44dp"
                 android:layout_height="40dp" android:gravity="center" android:text="+10s"
                 android:textColor="@color/indigo_accent" android:textSize="12sp" android:textStyle="bold"/>
+            <TextView android:id="@+id/btnSpeaker" android:layout_width="wrap_content"
+                android:minWidth="42dp" android:layout_height="30dp"
+                android:layout_marginStart="2dp" android:paddingStart="6dp" android:paddingEnd="6dp"
+                android:gravity="center" android:text="Speaker"
+                android:background="@drawable/bg_badge"
+                android:textColor="@color/indigo_accent" android:textSize="12sp" android:textStyle="bold"/>
             <TextView android:id="@+id/btnSpeed" android:layout_width="wrap_content"
                 android:minWidth="42dp" android:layout_height="30dp"
                 android:layout_marginStart="2dp" android:paddingStart="6dp" android:paddingEnd="6dp"

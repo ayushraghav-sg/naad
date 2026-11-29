@@ -34,6 +34,8 @@ public class RecorderService extends Service {
     public static final String EXTRA_KBPS = "kbps";
     public static final String EXTRA_PRIVATE = "private";
     public static final String EXTRA_STREAM = "stream";
+    /** From the home-screen widget: start with the settings saved in the app. */
+    public static final String ACTION_WIDGET_START = "naad.WIDGET_START";
 
     public static final long LOW_SPACE = 50L * 1024 * 1024; // auto-stop below 50 MB
     private static final long SPACE_CHECK_MS = 5000L;
@@ -120,7 +122,15 @@ public class RecorderService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String a = intent == null ? null : intent.getAction();
-        if (ACTION_START.equals(a)) {
+        if (ACTION_WIDGET_START.equals(a)) {
+            if (recording) return START_NOT_STICKY;
+            android.content.SharedPreferences p = Storage.prefs(this);
+            boolean txOn = !"off".equals(Storage.txMode(this));
+            privateRec = p.getBoolean("privateNext", false) && txOn;
+            streamRec = p.getBoolean("streamNext", false) && !privateRec && Storage.hasStreamTarget(this);
+            start(p.getBoolean("mp3", true), p.getInt("quality", 1) == 1 ? 128 : 64);
+            if (!recording) finishService(); // could not start (mic busy etc.)
+        } else if (ACTION_START.equals(a)) {
             privateRec = intent.getBooleanExtra(EXTRA_PRIVATE, false);
             streamRec = intent.getBooleanExtra(EXTRA_STREAM, false) && !privateRec;
             start(intent.getBooleanExtra(EXTRA_MP3, true), intent.getIntExtra(EXTRA_KBPS, 128));
@@ -352,7 +362,20 @@ public class RecorderService extends Service {
         stopSelf();
     }
 
-    private void notifyState() { if (listener != null) listener.onStateChanged(); }
+    private void notifyState() {
+        if (listener != null) listener.onStateChanged();
+        NaadWidget.push(this, recording, paused, elapsed(), widgetStreamLabel());
+    }
+
+    private String widgetStreamLabel() {
+        String st = streamState;
+        if (st == null || RtmpStreamer.STOPPED.equals(st)) return "";
+        if (RtmpStreamer.LIVE.equals(st)) return "  \u00b7  LIVE";
+        if (RtmpStreamer.CATCHING_UP.equals(st)) return "  \u00b7  LIVE, catching up";
+        if (RtmpStreamer.RETRYING.equals(st)) return "  \u00b7  offline, buffering";
+        if (RtmpStreamer.CONNECTING.equals(st)) return "  \u00b7  connecting";
+        return "  \u00b7  stream off";
+    }
 
     private void notifyError(String m) {
         if (listener != null) {

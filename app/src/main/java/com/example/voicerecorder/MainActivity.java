@@ -266,6 +266,10 @@ public class MainActivity extends AppCompatActivity
             @Override public void onSeek(int positionMs) { playback.seekTo(positionMs); }
             @Override public void onSeekingChanged(boolean s) { seeking = s; }
             @Override public void onCycleSpeed() { playback.cycleSpeed(); }
+            @Override public void onToggleSpeaker() {
+                playback.toggleSpeaker();
+                toast(playback.isSpeaker() ? "Playing on phone speaker" : "Playing on headset or default output");
+            }
         });
         list.setAdapter(adapter);
 
